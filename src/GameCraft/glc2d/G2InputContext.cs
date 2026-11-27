@@ -1,4 +1,4 @@
-﻿// -------------------------------------------------------------------------------------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------------------------------------------------------------------------------------
 // Author: 3dapi (https://github.com/3dapi)
 // -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -32,7 +32,15 @@ class G2InputContext : IDisposable
 	private readonly byte[] _buttonOld = new byte[MaxInputButton];
 	private readonly InputState[] _buttonMap = new InputState[MaxInputButton];
 
-	private readonly Form _targetForm;
+	// Windows can deliver both edges between two rendered frames.
+    private HashSet<Keys> keyEvents = [], frameKeys = [], heldKeys = [];
+    private HashSet<MouseButtons> presses = [], framePresses = [], releases = [], frameReleases = [];
+    private readonly Form _targetForm;
+    private void KeyDown(object? sender, KeyEventArgs e) { if (heldKeys.Add(e.KeyCode)) keyEvents.Add(e.KeyCode); }
+    private void KeyUp(object? sender, KeyEventArgs e) => heldKeys.Remove(e.KeyCode);
+    private void MouseDown(object? sender, MouseEventArgs e) => presses.Add(e.Button);
+    private void MouseUp(object? sender, MouseEventArgs e) => releases.Add(e.Button);
+    private void LostFocus(object? sender, EventArgs e) { heldKeys.Clear(); keyEvents.Clear(); presses.Clear(); releases.Add(MouseButtons.Left); }
 
 	private PointF _mousePosition;
 	private PointF _mouseOldPosition;
@@ -63,13 +71,21 @@ class G2InputContext : IDisposable
 		}
 		_targetForm = form ?? throw new ArgumentNullException(nameof(form));
 		_targetForm.MouseWheel += OnMouseWheel;
+        _targetForm.KeyDown += KeyDown;
+        _targetForm.KeyUp += KeyUp;
+        _targetForm.MouseDown += MouseDown;
+        _targetForm.MouseUp += MouseUp;
+        _targetForm.Deactivate += LostFocus;
 		_mouseOldPosition = _mousePosition;
 		Instance = this;
 	}
 
 	internal void Update()
 	{
-		UpdateKeyboard();
+		(keyEvents,frameKeys) = (frameKeys,keyEvents); keyEvents.Clear();
+        (presses,framePresses) = (framePresses,presses); presses.Clear();
+        (releases,frameReleases) = (frameReleases,releases); releases.Clear();
+        UpdateKeyboard();
 		UpdateMouseButton();
 		UpdateMousePosition();
 		MouseWheelDelta = _wheelAccumulated;
@@ -151,7 +167,7 @@ class G2InputContext : IDisposable
 
 	public bool IsKeyDown(Keys key)
 	{
-		return _keyMap[GetKeyIndex(key)] == InputState.Down;
+		return frameKeys.Contains(key) || _keyMap[GetKeyIndex(key)] == InputState.Down;
 	}
 
 	public bool IsKeyUp(Keys key)
@@ -171,12 +187,12 @@ class G2InputContext : IDisposable
 
 	public bool IsButtonDown(MouseButtons button)
 	{
-		return _buttonMap[GetButtonIndex(button)] == InputState.Down;
+		return framePresses.Contains(button) || _buttonMap[GetButtonIndex(button)] == InputState.Down;
 	}
 
 	public bool IsButtonUp(MouseButtons button)
 	{
-		return _buttonMap[GetButtonIndex(button)] == InputState.Up;
+		return frameReleases.Contains(button) || _buttonMap[GetButtonIndex(button)] == InputState.Up;
 	}
 
 	public bool IsButtonPress(MouseButtons button)
@@ -225,6 +241,11 @@ class G2InputContext : IDisposable
 	public void Dispose()
 	{
 		_targetForm.MouseWheel -= OnMouseWheel;
+        _targetForm.KeyDown -= KeyDown;
+        _targetForm.KeyUp -= KeyUp;
+        _targetForm.MouseDown -= MouseDown;
+        _targetForm.MouseUp -= MouseUp;
+        _targetForm.Deactivate -= LostFocus;
 		Instance = null;
 	}
 }

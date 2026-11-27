@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
 		<TargetFramework>net9.0-windows</TargetFramework>
@@ -17,7 +17,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<Content Include="Assets\*.png" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
 
 		<Content Include="..\..\resource\background\*.jpg"
 				 Link="Assets\background\%(Filename)%(Extension)"
@@ -26,16 +26,12 @@
 				 Link="Assets\bgm\%(Filename)%(Extension)"
 				 CopyToOutputDirectory="PreserveNewest" />
 
-		<Content Include="..\..\resource\character\main_character\with_spear\**\*.png"
-				 Link="Assets\Characters\WithSpear\%(RecursiveDir)%(Filename)%(Extension)"
-				 CopyToOutputDirectory="PreserveNewest" />
-
-		<Content Include="..\..\resource\character\main_character\without_spear_64\**\*.png"
-				 Link="Assets\Characters\WithoutSpear\%(RecursiveDir)%(Filename)%(Extension)"
-				 CopyToOutputDirectory="PreserveNewest" />
-
-		<Content Include="..\..\resource\character\mob\knight\**\*.png"
-				 Link="Assets\Characters\Knight\%(RecursiveDir)%(Filename)%(Extension)"
-				 CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
+    <PropertyGroup Condition="'$(RunCombatTests)' == 'true'">
+        <StartupObject>Qa</StartupObject>
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(RunCombatTests)' == 'true'">
+        <Compile Include="..\..\tests\CombatReplay.cs" />
+    </ItemGroup>
 </Project>
